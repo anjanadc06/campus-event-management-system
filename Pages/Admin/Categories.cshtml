@@ -1,0 +1,56 @@
+@page
+@model CampusEvents.Pages.Admin.CategoriesModel
+@{
+    ViewData["Title"] = "Categories";
+}
+<div class="page-header"><h3 class="page-title mb-0"><i class="bi bi-tags me-2"></i>Event categories</h3></div>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Category</th><th>Description</th><th class="text-center">Events</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var (c, n) in Model.Items)
+                    {
+                        <tr>
+                            <td><span class="badge text-white" style="background:@c.ColorHex"><i class="bi @c.Icon me-1"></i>@c.Name</span></td>
+                            <td class="small">@c.Description</td>
+                            <td class="text-center">@n</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="editCat(@c.Id, '@c.Name', '@c.Description', '@c.ColorHex', '@c.Icon')"><i class="bi bi-pencil"></i></button>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" class="d-inline" data-confirm="Delete @c.Name?"><button class="btn btn-sm btn-outline-danger" disabled="@(n > 0)"><i class="bi bi-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header" id="formTitle">Add category</div>
+            <div class="card-body">
+                <form method="post" asp-page-handler="Save">
+                    <input type="hidden" asp-for="Input.Id" id="catId" />
+                    <div class="mb-2"><label class="form-label">Name</label><input asp-for="Input.Name" id="catName" class="form-control" /></div>
+                    <div class="mb-2"><label class="form-label">Description</label><input asp-for="Input.Description" id="catDesc" class="form-control" /></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-4"><label class="form-label">Colour</label><input asp-for="Input.ColorHex" id="catColor" type="color" class="form-control form-control-color w-100" /></div>
+                        <div class="col-8"><label class="form-label">Bootstrap icon</label><input asp-for="Input.Icon" id="catIcon" class="form-control" placeholder="bi-mic" /></div>
+                    </div>
+                    <button class="btn btn-primary">Save category</button>
+                    <button type="button" class="btn btn-link" onclick="location.reload()">Clear</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+    function editCat(id, name, desc, color, icon) {
+        document.getElementById("catId").value = id; document.getElementById("catName").value = name;
+        document.getElementById("catDesc").value = desc; document.getElementById("catColor").value = color;
+        document.getElementById("catIcon").value = icon; document.getElementById("formTitle").textContent = "Edit category";
+    }
+</script>
+}

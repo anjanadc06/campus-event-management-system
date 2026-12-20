@@ -1,0 +1,43 @@
+@page "{id:int}"
+@model CampusEvents.Pages.Events.FeedbackModel
+@{
+    ViewData["Title"] = "Event feedback";
+    var questions = new[] {
+        ("OverallRating", "Overall, how would you rate this event?"),
+        ("ContentRating", "Relevance and quality of the content"),
+        ("SpeakerRating", $"Teaching / delivery by the speaker{(string.IsNullOrEmpty(Model.Event.SpeakerName) ? "" : " (" + Model.Event.SpeakerName + ")")}"),
+        ("OrganizationRating", "Organisation and time management"),
+        ("VenueRating", "Venue and facilities")
+    };
+}
+<div class="card shadow-sm mx-auto" style="max-width:720px">
+    <div class="card-header"><i class="bi bi-clipboard-check me-2"></i>Event evaluation form</div>
+    <div class="card-body">
+        <h5>@Model.Event.Title</h5>
+        <p class="text-muted small">@Model.Event.StartDateTime.ToString("dd MMM yyyy") &middot; @Model.Event.Venue</p>
+        <form method="post">
+            <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+            @foreach (var (field, label) in questions)
+            {
+                <div class="mb-3 pb-2 border-bottom">
+                    <label class="form-label d-block fw-semibold">@label</label>
+                    <div class="star-input">
+                        @for (int i = 5; i >= 1; i--)
+                        {
+                            <input type="radio" id="@(field)_@i" name="Input.@field" value="@i" />
+                            <label for="@(field)_@i" title="@i star(s)"><i class="bi bi-star-fill"></i></label>
+                        }
+                    </div>
+                    <span class="small text-muted ms-2">1 = poor, 5 = excellent</span>
+                </div>
+            }
+            <div class="form-check form-switch mb-3">
+                <input asp-for="Input.WouldRecommend" class="form-check-input" />
+                <label asp-for="Input.WouldRecommend" class="form-check-label">I would recommend this event to other students</label>
+            </div>
+            <label asp-for="Input.Comments" class="form-label">Comments and suggestions</label>
+            <textarea asp-for="Input.Comments" rows="4" class="form-control mb-3"></textarea>
+            <button class="btn btn-primary"><i class="bi bi-send me-1"></i>Submit feedback</button>
+        </form>
+    </div>
+</div>

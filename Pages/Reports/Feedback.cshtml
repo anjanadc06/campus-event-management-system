@@ -1,0 +1,86 @@
+@page
+@model CampusEvents.Pages.Reports.FeedbackModel
+@{
+    ViewData["Title"] = "Feedback evaluation";
+    var s = Model.Selected;
+}
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-chat-square-heart me-2"></i>Event feedback &amp; evaluation</h3>
+    <a asp-page="/Reports/Index" class="btn btn-outline-secondary"><i class="bi bi-bar-chart me-1"></i>Attendance report</a>
+</div>
+
+@if (!Model.Summaries.Any())
+{
+    <div class="alert alert-info">No feedback has been submitted for your events yet.</div>
+}
+else
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">Evaluation summary (average out of 5)</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead><tr><th>Event</th><th class="text-center">Responses</th><th class="text-center">Overall</th><th class="text-center">Content</th><th class="text-center">Speaker / teaching</th><th class="text-center">Organisation</th><th class="text-center">Venue</th><th class="text-center">Recommend</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Summaries)
+                    {
+                        <tr class="@(s?.EventId == r.EventId ? "table-primary" : "")">
+                            <td><a asp-route-eventId="@r.EventId">@r.Title</a><div class="text-muted">@r.Date.ToString("dd MMM yyyy") @(r.Speaker != null ? "· " + r.Speaker : "")</div></td>
+                            <td class="text-center">@r.Responses / @r.Attended <div class="text-muted">@(r.Attended == 0 ? 0 : r.Responses * 100 / r.Attended)% response</div></td>
+                            <td class="text-center fw-bold">@r.Overall.ToString("0.0")</td>
+                            <td class="text-center">@r.Content.ToString("0.0")</td>
+                            <td class="text-center">@r.Speaking.ToString("0.0")</td>
+                            <td class="text-center">@r.Organization.ToString("0.0")</td>
+                            <td class="text-center">@r.Venue.ToString("0.0")</td>
+                            <td class="text-center">@r.Recommend.ToString("0")%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (s != null)
+    {
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header">@s.Title</div>
+                    <div class="card-body"><div class="chart-box" style="height:340px"><canvas id="radar"></canvas></div></div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header">Comments (@Model.Comments.Count)</div>
+                    <div class="list-group list-group-flush" style="max-height:420px;overflow:auto">
+                        @foreach (var f in Model.Comments)
+                        {
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between">
+                                    <span class="rating-stars">@Html.Raw(Ui.Stars(f.OverallRating))</span>
+                                    <span class="small text-muted">@f.SubmittedAt.ToString("dd MMM yyyy")</span>
+                                </div>
+                                <div class="small">@(string.IsNullOrWhiteSpace(f.Comments) ? "(no comment)" : f.Comments)</div>
+                                <div class="small text-muted">@f.User!.FullName · Speaker @f.SpeakerRating/5 · @(f.WouldRecommend ? "Would recommend" : "Would not recommend")</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}
+@section Scripts {
+@if (s != null)
+{
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script>
+        new Chart(document.getElementById("radar"), {
+            type: "radar",
+            data: { labels: ["Overall", "Content", "Speaker / teaching", "Organisation", "Venue"],
+                    datasets: [{ label: "Average rating", data: [@s.Overall.ToString("0.00"), @s.Content.ToString("0.00"), @s.Speaking.ToString("0.00"), @s.Organization.ToString("0.00"), @s.Venue.ToString("0.00")],
+                                 backgroundColor: "rgba(37,99,235,.2)", borderColor: "#2563eb" }] },
+            options: { maintainAspectRatio: false, scales: { r: { min: 0, max: 5, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } }
+        });
+    </script>
+}
+}

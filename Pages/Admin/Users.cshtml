@@ -1,0 +1,65 @@
+@page
+@model CampusEvents.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Users & roles";
+}
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-people me-2"></i>Users &amp; roles</h3>
+    <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#newUser"><i class="bi bi-person-plus me-1"></i>Create staff / admin</button>
+</div>
+
+<div class="collapse mb-3" id="newUser">
+    <form method="post" asp-page-handler="Create" class="card card-body shadow-sm">
+        <div class="row g-2">
+            <div class="col-md-3"><input asp-for="NewUser.FullName" class="form-control" placeholder="Full name" /></div>
+            <div class="col-md-3"><input asp-for="NewUser.Email" class="form-control" placeholder="E-mail" /></div>
+            <div class="col-md-2"><input asp-for="NewUser.StaffNo" class="form-control" placeholder="Staff no" /></div>
+            <div class="col-md-2"><select asp-for="NewUser.Department" class="form-select" asp-items="@(new SelectList(CampusEvents.Pages.Account.RegisterModel.Departments))"><option value="">Department</option></select></div>
+            <div class="col-md-1"><select asp-for="NewUser.Role" class="form-select" asp-items="Html.GetEnumSelectList<UserRole>()"></select></div>
+            <div class="col-md-1"><button class="btn btn-success w-100">Add</button></div>
+        </div>
+        <div class="form-text">A temporary password is generated and sent to the new user.</div>
+    </form>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-6"><input asp-for="Q" class="form-control" placeholder="Search name, e-mail, matric/staff no" /></div>
+    <div class="col-md-3"><select asp-for="Role" class="form-select" asp-items="Html.GetEnumSelectList<UserRole>()"><option value="">All roles</option></select></div>
+    <div class="col-md-3"><button class="btn btn-outline-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 small">
+            <thead><tr><th>Name</th><th>E-mail</th><th>ID no</th><th>Department</th><th>Role</th><th>Status</th><th>Last login</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    <tr class="@(u.IsActive ? "" : "text-muted")">
+                        <td class="fw-semibold">@u.FullName</td>
+                        <td>@u.Email</td>
+                        <td>@u.MatricOrStaffNo</td>
+                        <td>@u.Department</td>
+                        <td>
+                            <form method="post" asp-page-handler="Role" asp-route-id="@u.Id" class="d-flex gap-1">
+                                <select name="role" class="form-select form-select-sm" style="width:110px" onchange="this.form.submit()">
+                                    @foreach (var r in Enum.GetValues<UserRole>()) { <option value="@r" selected="@(u.Role == r)">@r</option> }
+                                </select>
+                            </form>
+                        </td>
+                        <td><span class="badge @(u.IsActive ? "bg-success" : "bg-secondary")">@(u.IsActive ? "Active" : "Inactive")</span></td>
+                        <td>@(u.LastLoginAt?.ToString("dd MMM yy h:mm tt") ?? "-")</td>
+                        <td class="text-end text-nowrap">
+                            <form method="post" asp-page-handler="Toggle" asp-route-id="@u.Id" class="d-inline">
+                                <button class="btn btn-sm @(u.IsActive ? "btn-outline-warning" : "btn-outline-success")" title="@(u.IsActive ? "Deactivate" : "Activate")"><i class="bi @(u.IsActive ? "bi-pause-circle" : "bi-play-circle")"></i></button>
+                            </form>
+                            <form method="post" asp-page-handler="ResetPassword" asp-route-id="@u.Id" class="d-inline" data-confirm="Reset password for @u.FullName?">
+                                <button class="btn btn-sm btn-outline-secondary" title="Reset password"><i class="bi bi-key"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

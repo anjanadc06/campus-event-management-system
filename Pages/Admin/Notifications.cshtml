@@ -1,0 +1,40 @@
+@page
+@model CampusEvents.Pages.Admin.NotificationsModel
+@{
+    ViewData["Title"] = "Notification log";
+}
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-envelope-paper me-2"></i>Gmail &amp; SMS delivery log</h3>
+    <form method="post" asp-page-handler="TestEmail" class="d-flex gap-2">
+        <input name="to" type="email" required class="form-control form-control-sm" placeholder="Send a test Gmail to..." style="width:240px" />
+        <button class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-google me-1"></i>Test Gmail</button>
+    </form>
+</div>
+<div class="alert @(Model.SmtpEnabled ? "alert-success" : "alert-warning") small py-2">
+    Gmail integration is <strong>@(Model.SmtpEnabled ? "ENABLED" : "DISABLED")</strong>.
+    @if (!Model.SmtpEnabled) { <span>Set <code>"Gmail": { "Enabled": true, "Address": ..., "AppPassword": ... }</code> in appsettings.json to send real e-mails. SMS is simulated (written to the console log).</span> }
+</div>
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link @(Model.Channel == null ? "active" : "")" asp-route-channel="">All</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Channel == NotificationChannel.Email ? "active" : "")" asp-route-channel="Email">E-mail</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Channel == NotificationChannel.Sms ? "active" : "")" asp-route-channel="Sms">SMS</a></li>
+</ul>
+<div class="card shadow-sm"><div class="table-responsive">
+    <table class="table table-sm mb-0 small">
+        <thead><tr><th>Time</th><th>Recipient</th><th>Channel</th><th>Subject</th><th>Message</th><th>Status</th></tr></thead>
+        <tbody>
+            @if (!Model.Items.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">Nothing sent yet.</td></tr> }
+            @foreach (var n in Model.Items)
+            {
+                <tr>
+                    <td class="text-nowrap">@n.CreatedAt.ToString("dd MMM HH:mm:ss")</td>
+                    <td>@n.User!.FullName</td>
+                    <td>@n.Channel</td>
+                    <td>@n.Title</td>
+                    <td class="text-muted">@n.Message</td>
+                    <td class="@(n.DeliveryStatus.StartsWith("Failed") ? "text-danger" : n.DeliveryStatus.StartsWith("Sent") ? "text-success" : "")">@n.DeliveryStatus</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div></div>

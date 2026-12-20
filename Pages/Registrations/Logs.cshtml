@@ -1,0 +1,41 @@
+@page
+@model CampusEvents.Pages.Registrations.LogsModel
+@{
+    ViewData["Title"] = "Registration logs";
+}
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-clock-history me-2"></i>Registration logs (add/drop audit trail)</h3>
+</div>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5"><select asp-for="EventId" asp-items="Model.Events" class="form-select"><option value="">All events</option></select></div>
+    <div class="col-md-3">
+        <select asp-for="Act" class="form-select">
+            <option value="">All actions</option>
+            @foreach (var a in Model.Actions) { <option value="@a" selected="@(Model.Act == a)">@a</option> }
+        </select>
+    </div>
+    <div class="col-md-3"><input asp-for="Q" class="form-control" placeholder="Participant name / e-mail" /></div>
+    <div class="col-md-1"><button class="btn btn-primary w-100"><i class="bi bi-funnel"></i></button></div>
+</form>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>Time</th><th>Participant</th><th>Event</th><th>Action</th><th>Details</th><th>By</th></tr></thead>
+            <tbody>
+                @if (!Model.Logs.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">No log entries.</td></tr> }
+                @foreach (var l in Model.Logs)
+                {
+                    var color = l.Action switch { "Cancelled" => "danger", "Waitlisted" => "warning", "Promoted" => "info", "Attended" => "success", "Paid" => "success", "Payment failed" => "danger", "Updated" => "primary", _ => "secondary" };
+                    <tr>
+                        <td class="small text-nowrap">@l.Timestamp.ToString("dd MMM yy HH:mm:ss")</td>
+                        <td>@l.Registration!.User!.FullName</td>
+                        <td class="small">@l.Registration.Event!.Title</td>
+                        <td><span class="badge bg-@color">@l.Action</span></td>
+                        <td class="small">@l.Details</td>
+                        <td class="small">@(l.PerformedBy?.FullName ?? "System")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

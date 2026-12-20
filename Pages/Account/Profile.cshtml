@@ -1,0 +1,114 @@
+@page
+@model CampusEvents.Pages.Account.ProfileModel
+@{
+    ViewData["Title"] = "My profile";
+    var u = Model.CurrentUser;
+}
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-person-gear me-2"></i>My profile</h3>
+    <a asp-page="/Account/ChangePassword" class="btn btn-outline-primary"><i class="bi bi-key me-1"></i>Change password</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm text-center">
+            <div class="card-body">
+                <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3" style="width:84px;height:84px;font-size:2rem">
+                    @string.Concat(u.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => w[0]))
+                </div>
+                <h5 class="mb-0">@u.FullName</h5>
+                <div class="text-muted">@u.Email</div>
+                <span class="badge @Ui.Badge(u.Role) mt-2">@u.Role</span>
+                <hr />
+                <dl class="row text-start small mb-0">
+                    <dt class="col-6">Matric / Staff No</dt><dd class="col-6">@u.MatricOrStaffNo</dd>
+                    <dt class="col-6">Member since</dt><dd class="col-6">@u.CreatedAt.ToString("dd MMM yyyy")</dd>
+                    <dt class="col-6">Last login</dt><dd class="col-6">@(u.LastLoginAt?.ToString("dd MMM yyyy h:mm tt") ?? "-")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header"><i class="bi bi-person-lines-fill me-2"></i>Personal details</div>
+            <div class="card-body">
+                <form method="post" asp-page-handler="Profile">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Input.FullName" class="form-label"></label>
+                            <input asp-for="Input.FullName" class="form-control" />
+                            <span asp-validation-for="Input.FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Input.Email" class="form-label">E-mail</label>
+                            <input asp-for="Input.Email" class="form-control" />
+                            <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Input.ContactNumber" class="form-label"></label>
+                            <input asp-for="Input.ContactNumber" class="form-control" placeholder="+60123456789" />
+                            <span asp-validation-for="Input.ContactNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Input.Department" class="form-label">Faculty / Department</label>
+                            <select asp-for="Input.Department" class="form-select" asp-items="@(new SelectList(RegisterModel.Departments))"></select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label d-block">Notification preferences</label>
+                            <div class="form-check form-switch form-check-inline">
+                                <input asp-for="Input.EmailNotifications" class="form-check-input" />
+                                <label asp-for="Input.EmailNotifications" class="form-check-label"></label>
+                            </div>
+                            <div class="form-check form-switch form-check-inline">
+                                <input asp-for="Input.SmsNotifications" class="form-check-input" />
+                                <label asp-for="Input.SmsNotifications" class="form-check-label"></label>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-3"><i class="bi bi-save me-1"></i>Save changes</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="bi bi-bank me-2"></i>Bank details <span class="text-muted fw-normal small">(for event fee refunds)</span></div>
+            <div class="card-body">
+                @if (!string.IsNullOrEmpty(u.BankAccountNumber))
+                {
+                    <div class="alert alert-light border small">
+                        Current account: <strong>@u.BankName</strong> &middot; @u.BankAccountHolder &middot; ****@u.BankAccountNumber[^4..]
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning small py-2">No bank account on file. Refunds for cancelled paid events will stay <em>pending</em> until you add one.</div>
+                }
+                <form method="post" asp-page-handler="Bank">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="Bank.BankName" class="form-label"></label>
+                            <select asp-for="Bank.BankName" class="form-select" asp-items="@(new SelectList(ProfileModel.Banks))">
+                                <option value="">-- Select --</option>
+                            </select>
+                            <span asp-validation-for="Bank.BankName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Bank.AccountHolder" class="form-label"></label>
+                            <input asp-for="Bank.AccountHolder" class="form-control" />
+                            <span asp-validation-for="Bank.AccountHolder" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Bank.AccountNumber" class="form-label"></label>
+                            <input asp-for="Bank.AccountNumber" class="form-control" inputmode="numeric" placeholder="e.g. 1122334455" />
+                            <span asp-validation-for="Bank.AccountNumber" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <button class="btn btn-success mt-3"><i class="bi bi-shield-check me-1"></i>Save bank details</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

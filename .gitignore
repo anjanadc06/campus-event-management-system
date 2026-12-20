@@ -1,0 +1,17 @@
+# Build output
+bin/
+obj/
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+# Uploaded files (created while the app runs)
+App_Data/uploads/*
+!App_Data/uploads/.gitkeep
+# Local settings and secrets: never commit these
+appsettings.Local.json
+appsettings.Production.json
+secrets.json
+# Large media
+*.mp4

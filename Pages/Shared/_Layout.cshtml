@@ -1,0 +1,138 @@
+﻿@using Microsoft.EntityFrameworkCore
+@inject CampusEvents.Data.AppDbContext Db
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var unread = 0;
+    if (signedIn)
+    {
+        var uid = User.GetUserId();
+        unread = Db.Notifications.Count(n => n.UserId == uid && !n.IsRead && n.Channel == NotificationChannel.InApp);
+    }
+    var path = Context.Request.Path.Value ?? "";
+    string Active(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Campus Events</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<nav class="navbar navbar-expand-xl navbar-dark app-navbar sticky-top">
+    <div class="container">
+        <a class="navbar-brand fw-bold" asp-page="/Index"><i class="bi bi-calendar2-week me-2"></i>Campus Events</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link @(path == "/" ? "active" : "")" asp-page="/Index">Home</a></li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle @Active("/Events/Index") @Active("/Events/Details") @Active("/Events/Calendar") @(path.Equals("/Events", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="#" data-bs-toggle="dropdown">Events</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" asp-page="/Events/Index"><i class="bi bi-search me-2"></i>Browse &amp; search</a></li>
+                        <li><a class="dropdown-item" asp-page="/Events/Calendar"><i class="bi bi-calendar3 me-2"></i>Event calendar</a></li>
+                    </ul>
+                </li>
+                @if (signedIn)
+                {
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @Active("/Registrations/Index") @Active("/Registrations/Edit") @Active("/Statements") @Active("/Payments") @(path.Equals("/Registrations", StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="#" data-bs-toggle="dropdown">My Campus</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" asp-page="/Registrations/Index"><i class="bi bi-ticket-perforated me-2"></i>My registrations (add/drop)</a></li>
+                            <li><a class="dropdown-item" asp-page="/Statements/Timetable"><i class="bi bi-calendar-week me-2"></i>My timetable</a></li>
+                            <li><a class="dropdown-item" asp-page="/Statements/Index"><i class="bi bi-file-earmark-text me-2"></i>My statement</a></li>
+                            <li><a class="dropdown-item" asp-page="/Payments/Index"><i class="bi bi-credit-card me-2"></i>Payments &amp; invoices</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item"><a class="nav-link @Active("/Enquiries")" asp-page="/Enquiries/Index">Enquiries</a></li>
+                }
+                <li class="nav-item"><a class="nav-link @Active("/Contact")" asp-page="/Contact">Contact Us</a></li>
+                @if (User.IsOrganizer())
+                {
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @Active("/Events/Manage") @Active("/Events/Edit") @Active("/Events/Attendees") @Active("/Reports") @Active("/Registrations/Logs")" href="#" data-bs-toggle="dropdown">Organizer</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" asp-page="/Events/Manage"><i class="bi bi-kanban me-2"></i>Manage My Events</a></li>
+                            <li><a class="dropdown-item" asp-page="/Events/Edit"><i class="bi bi-plus-circle me-2"></i>Create Event</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li><a class="dropdown-item" asp-page="/Reports/Index"><i class="bi bi-bar-chart me-2"></i>Attendance &amp; Analytics</a></li>
+                            <li><a class="dropdown-item" asp-page="/Reports/Feedback"><i class="bi bi-chat-square-heart me-2"></i>Feedback Evaluation</a></li>
+                            <li><a class="dropdown-item" asp-page="/Registrations/Logs"><i class="bi bi-clock-history me-2"></i>Registration Logs</a></li>
+                        </ul>
+                    </li>
+                }
+                @if (User.IsAdmin())
+                {
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @Active("/Admin")" href="#" data-bs-toggle="dropdown">Admin</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" asp-page="/Admin/Users"><i class="bi bi-people me-2"></i>Users &amp; Roles</a></li>
+                            <li><a class="dropdown-item" asp-page="/Admin/Categories"><i class="bi bi-tags me-2"></i>Categories</a></li>
+                            <li><a class="dropdown-item" asp-page="/Admin/Notifications"><i class="bi bi-envelope-paper me-2"></i>Notification Log</a></li>
+                        </ul>
+                    </li>
+                }
+            </ul>
+            <ul class="navbar-nav">
+                @if (signedIn)
+                {
+                    <li class="nav-item me-2">
+                        <a class="nav-link position-relative" asp-page="/Notifications/Index" title="Notifications">
+                            <i class="bi bi-bell fs-5"></i>
+                            @if (unread > 0)
+                            {
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">@unread</span>
+                            }
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle me-1"></i><span class="d-inline-block text-truncate align-bottom" style="max-width:150px">@User.Identity!.Name</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            @{ DateTime.TryParse(Context.Session.GetString(SessionKeys.LoginTime), out var loginAt); }
+                            <li><span class="dropdown-item-text small text-muted">Role: @User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value<br />Signed in @loginAt.ToString("h:mm tt") &middot; 20-min idle timeout</span></li>
+                            <li><a class="dropdown-item" asp-page="/Account/Profile"><i class="bi bi-person-gear me-2"></i>My Profile</a></li>
+                            <li><a class="dropdown-item" asp-page="/Account/ChangePassword"><i class="bi bi-key me-2"></i>Change Password</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li>
+                                <form method="post" asp-page="/Account/Logout">
+                                    <button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                }
+                else
+                {
+                    <li class="nav-item"><a class="nav-link" asp-page="/Account/Login">Login</a></li>
+                    <li class="nav-item"><a class="btn btn-light btn-sm ms-2 mt-1" asp-page="/Account/Register">Sign Up</a></li>
+                }
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4">
+    <partial name="_Alerts" />
+    @RenderBody()
+</main>
+
+<footer class="app-footer">
+    <div class="container d-flex justify-content-between flex-wrap small">
+        <span>&copy; @DateTime.Now.Year Campus Event Management System</span>
+        <span>ASP.NET Core Razor Pages &middot; SQL Server</span>
+    </div>
+</footer>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

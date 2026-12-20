@@ -1,0 +1,25 @@
+@page "{id:int}"
+@model CampusEvents.Pages.Events.CancelModel
+@{
+    ViewData["Title"] = "Cancel event";
+}
+<div class="card shadow-sm border-danger mx-auto" style="max-width:640px">
+    <div class="card-header bg-danger text-white"><i class="bi bi-x-octagon me-2"></i>Cancel event</div>
+    <div class="card-body">
+        <h5>@Model.Event.Title</h5>
+        <p class="text-muted">@Model.Event.StartDateTime.ToString("dddd, dd MMM yyyy h:mm tt") &middot; @Model.Event.Venue</p>
+        <div class="alert alert-warning">
+            <strong>@Model.AffectedCount</strong> participant(s) will be notified by in-app message, e-mail and SMS.
+            @if (Model.Event.IsPaid) { <span>Paid fees will be refunded in full and a credit note issued.</span> }
+            This cannot be undone.
+        </div>
+        <form method="post">
+            <label asp-for="Reason" class="form-label"></label>
+            <textarea asp-for="Reason" rows="3" class="form-control mb-2"></textarea>
+            <span asp-validation-for="Reason" class="text-danger small d-block mb-2"></span>
+            <a asp-page="/Events/Details" asp-route-id="@Model.Event.Id" class="btn btn-outline-secondary">Keep event</a>
+            <button class="btn btn-danger">Cancel event &amp; notify participants</button>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

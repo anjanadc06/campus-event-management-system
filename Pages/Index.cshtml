@@ -1,0 +1,91 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Home";
+}
+
+<section class="hero mb-4">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <h1 class="display-6">One place for every campus event.</h1>
+            <p class="lead mb-4">Seminars, workshops, sports and club activities. Discover, register and track them online.</p>
+            <form method="get" asp-page="/Events/Index" class="d-flex gap-2" style="max-width:520px">
+                <input name="q" class="form-control form-control-lg" placeholder="Search events, e.g. workshop, futsal..." />
+                <button class="btn btn-warning btn-lg px-4"><i class="bi bi-search"></i></button>
+            </form>
+        </div>
+        <div class="col-lg-4 text-lg-end mt-4 mt-lg-0">
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <a asp-page="/Account/Register" class="btn btn-light btn-lg me-2">Create account</a>
+                <a asp-page="/Account/Login" class="btn btn-outline-light btn-lg">Login</a>
+            }
+            else if (User.IsOrganizer())
+            {
+                <a asp-page="/Events/Edit" class="btn btn-light btn-lg"><i class="bi bi-plus-circle me-1"></i>Create event</a>
+            }
+            else
+            {
+                <a asp-page="/Registrations/Index" class="btn btn-light btn-lg"><i class="bi bi-ticket-perforated me-1"></i>My registrations</a>
+            }
+        </div>
+    </div>
+</section>
+
+<div class="row g-3 mb-4">
+    @{
+        var stats = new[] {
+            ("Upcoming events", Model.UpcomingCount.ToString(), "bi-calendar-event", "#2563eb"),
+            ("Active registrations", Model.TotalRegistrations.ToString(), "bi-ticket-perforated", "#16a34a"),
+            ("Completed events", Model.CompletedEvents.ToString(), "bi-check2-circle", "#7c3aed"),
+            ("Registered users", Model.TotalUsers.ToString(), "bi-people", "#ea580c")
+        };
+    }
+    @foreach (var s in stats)
+    {
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="icon" style="background:@s.Item4"><i class="bi @s.Item3"></i></div>
+                    <div>
+                        <div class="value">@s.Item2</div>
+                        <div class="text-muted small">@s.Item1</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="mb-4">
+    <h5 class="fw-semibold mb-3">Browse by category</h5>
+    <div class="d-flex flex-wrap gap-2">
+        @foreach (var c in Model.Categories)
+        {
+            <a asp-page="/Events/Index" asp-route-categoryId="@c.Id" class="btn btn-sm text-white" style="background:@c.ColorHex">
+                <i class="bi @c.Icon me-1"></i>@c.Name
+            </a>
+        }
+    </div>
+</div>
+
+<div class="page-header">
+    <h4 class="page-title mb-0">Upcoming events</h4>
+    <div>
+        <a asp-page="/Events/Calendar" class="btn btn-outline-secondary btn-sm"><i class="bi bi-calendar3 me-1"></i>Calendar view</a>
+        <a asp-page="/Events/Index" class="btn btn-primary btn-sm">See all events</a>
+    </div>
+</div>
+
+@if (!Model.Upcoming.Any())
+{
+    <div class="alert alert-info">No upcoming events yet.</div>
+}
+<div class="row g-4">
+    @foreach (var vm in Model.Upcoming)
+    {
+        <div class="col-md-6 col-lg-4">
+            <partial name="_EventCard" model="vm" />
+        </div>
+    }
+</div>

@@ -1,0 +1,49 @@
+@page
+@model CampusEvents.Pages.Events.ManageModel
+@{
+    ViewData["Title"] = "Manage events";
+}
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-kanban me-2"></i>@(User.IsAdmin() ? "All events" : "My events")</h3>
+    <a asp-page="/Events/Edit" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Create event</a>
+</div>
+
+<ul class="nav nav-pills mb-3">
+    @foreach (var f in new[] { "upcoming", "past", "cancelled", "all" })
+    {
+        <li class="nav-item"><a class="nav-link @(Model.Filter == f ? "active" : "")" asp-route-filter="@f">@(char.ToUpper(f[0]) + f[1..])</a></li>
+    }
+</ul>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Event</th><th>Date</th><th class="text-center">Seats</th><th class="text-center">Waitlist</th><th class="text-center">Unpaid</th><th class="text-center">Attended</th><th class="text-center">Enquiries</th><th></th></tr></thead>
+            <tbody>
+                @if (!Model.Rows.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">No events.</td></tr> }
+                @foreach (var r in Model.Rows)
+                {
+                    var e = r.Event;
+                    <tr>
+                        <td>
+                            <a asp-page="/Events/Details" asp-route-id="@e.Id" class="fw-semibold">@e.Title</a>
+                            <div class="small text-muted">@e.Category?.Name &middot; @(e.IsPaid ? $"RM {e.Fee:0.00}" : "Free")
+                                @if (e.IsCancelled) { <span class="badge bg-danger">Cancelled</span> }</div>
+                        </td>
+                        <td class="small">@e.StartDateTime.ToString("dd MMM yyyy")<br />@e.StartDateTime.ToString("h:mm tt")</td>
+                        <td class="text-center">@(r.Registered + r.Pending)/@e.Capacity</td>
+                        <td class="text-center">@r.Waitlisted</td>
+                        <td class="text-center">@r.Pending</td>
+                        <td class="text-center">@r.Attended</td>
+                        <td class="text-center">@if (r.OpenEnquiries > 0) { <a asp-page="/Enquiries/Index" class="badge bg-danger text-decoration-none">@r.OpenEnquiries open</a> } else { <span class="text-muted">-</span> }</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-page="/Events/Attendees" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary" title="Attendees"><i class="bi bi-people"></i></a>
+                            <a asp-page="/Events/Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+                            <a asp-page="/Registrations/Logs" asp-route-eventId="@e.Id" class="btn btn-sm btn-outline-secondary" title="Logs"><i class="bi bi-clock-history"></i></a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

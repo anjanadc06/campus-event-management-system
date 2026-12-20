@@ -1,0 +1,87 @@
+@page "{invoiceId:int}"
+@model CampusEvents.Pages.Payments.CheckoutModel
+@{
+    ViewData["Title"] = "Secure checkout";
+    var i = Model.Invoice;
+    var ev = i.Registration!.Event!;
+}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="alert alert-info small"><i class="bi bi-info-circle me-1"></i><strong>Sandbox payment gateway.</strong> No real money is charged.
+            Test card <code>4242 4242 4242 4242</code> = approved, <code>4000 0000 0000 0002</code> = declined. Any future expiry (MM/YY) and any 3-digit CVV.</div>
+        <div class="row g-4">
+            <div class="col-md-5">
+                <div class="card shadow-sm">
+                    <div class="card-header"><i class="bi bi-receipt me-2"></i>Order summary</div>
+                    <div class="card-body">
+                        <div class="small text-muted">Invoice</div>
+                        <div class="fw-semibold mb-2">@i.InvoiceNo</div>
+                        <div class="small text-muted">Event</div>
+                        <div class="fw-semibold">@ev.Title</div>
+                        <div class="small mb-3">@ev.StartDateTime.ToString("dd MMM yyyy h:mm tt") &middot; @ev.Venue</div>
+                        <table class="table table-sm">
+                            <tr><td>Registration fee</td><td class="text-end">RM @i.Amount.ToString("0.00")</td></tr>
+                            <tr><td>Processing fee</td><td class="text-end">RM 0.00</td></tr>
+                            <tr class="fw-bold"><td>Total</td><td class="text-end">RM @i.Amount.ToString("0.00")</td></tr>
+                        </table>
+                        <div class="small text-muted">Pay by @i.DueDate.ToString("dd MMM yyyy h:mm tt") to keep your seat.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <div class="card shadow-sm">
+                    <div class="card-header d-flex justify-content-between"><span><i class="bi bi-shield-lock me-2 text-success"></i>CampusPay secure gateway</span><span class="small text-muted">256-bit SSL (simulated)</span></div>
+                    <div class="card-body">
+                        @if (Model.Error != null) { <div class="alert alert-danger py-2"><i class="bi bi-x-circle me-1"></i>@Model.Error</div> }
+                        <form method="post" id="payForm">
+                            <input type="hidden" asp-for="Method" id="methodField" />
+                            <ul class="nav nav-pills nav-fill mb-3">
+                                <li class="nav-item"><button type="button" class="nav-link @(Model.Method == "Card" ? "active" : "")" data-method="Card" data-bs-toggle="pill" data-bs-target="#card"><i class="bi bi-credit-card"></i> Card</button></li>
+                                <li class="nav-item"><button type="button" class="nav-link @(Model.Method == "FPX Online Banking" ? "active" : "")" data-method="FPX Online Banking" data-bs-toggle="pill" data-bs-target="#fpx"><i class="bi bi-bank"></i> FPX</button></li>
+                                <li class="nav-item"><button type="button" class="nav-link @(Model.Method == "E-Wallet" ? "active" : "")" data-method="E-Wallet" data-bs-toggle="pill" data-bs-target="#wallet"><i class="bi bi-phone"></i> E-Wallet</button></li>
+                            </ul>
+                            <div class="tab-content">
+                                <div class="tab-pane fade @(Model.Method == "Card" ? "show active" : "")" id="card">
+                                    <div class="mb-2"><label class="form-label small">Card number</label>
+                                        <input asp-for="CardNumber" class="form-control" placeholder="4242 4242 4242 4242" maxlength="19" id="cardNo" autocomplete="off" /></div>
+                                    <div class="mb-2"><label class="form-label small">Name on card</label><input asp-for="CardName" class="form-control" /></div>
+                                    <div class="row g-2">
+                                        <div class="col"><label class="form-label small">Expiry (MM/YY)</label><input asp-for="Expiry" class="form-control" placeholder="12/28" maxlength="5" /></div>
+                                        <div class="col"><label class="form-label small">CVV</label><input asp-for="Cvv" class="form-control" placeholder="123" maxlength="4" type="password" /></div>
+                                    </div>
+                                </div>
+                                <div class="tab-pane fade @(Model.Method == "FPX Online Banking" ? "show active" : "")" id="fpx">
+                                    <label class="form-label small">Choose your bank</label>
+                                    <select asp-for="Bank" class="form-select" asp-items="@(new SelectList(CheckoutModel.FpxBanks))"><option value="">-- Select bank --</option></select>
+                                    <p class="small text-muted mt-2">You would normally be redirected to your bank. The sandbox approves instantly.</p>
+                                </div>
+                                <div class="tab-pane fade @(Model.Method == "E-Wallet" ? "show active" : "")" id="wallet">
+                                    <div class="text-center py-2">
+                                        <i class="bi bi-qr-code" style="font-size:5rem"></i>
+                                        <p class="small text-muted">Touch 'n Go / GrabPay / Boost (simulated). Click Pay to confirm.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="btn btn-success btn-lg w-100 mt-3" id="payBtn"><i class="bi bi-lock-fill me-1"></i>Pay RM @i.Amount.ToString("0.00")</button>
+                            <a asp-page="/Payments/Index" class="btn btn-link w-100">Pay later</a>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+    document.querySelectorAll("[data-method]").forEach(b => b.addEventListener("click", () =>
+        document.getElementById("methodField").value = b.dataset.method));
+    // Format card number in groups of 4
+    document.getElementById("cardNo").addEventListener("input", e => {
+        e.target.value = e.target.value.replace(/\D/g, "").slice(0, 16).replace(/(.{4})/g, "$1 ").trim();
+    });
+    document.getElementById("payForm").addEventListener("submit", () => {
+        const b = document.getElementById("payBtn");
+        b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Contacting bank...';
+    });
+</script>
+}

@@ -1,0 +1,73 @@
+@page
+@model CampusEvents.Pages.ContactModel
+@{
+    ViewData["Title"] = "Contact us";
+}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="bi bi-envelope me-2"></i>Contact us</div>
+            <div class="card-body">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                        <div class="mb-3">
+                            <label asp-for="Input.EventId" class="form-label"></label>
+                            <select asp-for="Input.EventId" asp-items="Model.EventOptions" class="form-select">
+                                <option value="">General enquiry (Student Affairs office)</option>
+                            </select>
+                            <div class="form-text">Choosing an event sends your message straight to its organizer.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Input.Subject" class="form-label"></label>
+                            <input asp-for="Input.Subject" class="form-control" />
+                            <span asp-validation-for="Input.Subject" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Input.Message" class="form-label"></label>
+                            <textarea asp-for="Input.Message" rows="5" class="form-control"></textarea>
+                            <span asp-validation-for="Input.Message" class="text-danger small"></span>
+                        </div>
+                        <button class="btn btn-primary"><i class="bi bi-send me-1"></i>Send message</button>
+                    </form>
+                }
+                else
+                {
+                    <p>Please <a asp-page="/Account/Login" asp-route-returnUrl="/Contact">log in</a> to send an enquiry so we can reply to you in the system.</p>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <h6 class="fw-bold">Student Affairs Division</h6>
+                <p class="small mb-1"><i class="bi bi-geo-alt me-2"></i>Level 2, Student Centre, Jalan Universiti, 50603 Kuala Lumpur</p>
+                <p class="small mb-1"><i class="bi bi-telephone me-2"></i>+603-1234 5678</p>
+                <p class="small mb-1"><i class="bi bi-envelope me-2"></i>events@campus.edu.my</p>
+                <p class="small mb-0"><i class="bi bi-clock me-2"></i>Mon – Fri, 8:30 AM – 5:30 PM</p>
+            </div>
+        </div>
+        <div class="accordion" id="faq">
+            @{
+                var faqs = new[] {
+                    ("How do I cancel a registration?", "Go to My Registrations and click the drop (X) button, or open the event page and click 'Cancel registration'."),
+                    ("What happens if an event is full?", "You join the waitlist. When a seat is released you are moved up automatically and notified."),
+                    ("How do refunds work?", "Cancel 3+ days before the event for a full refund, otherwise 50%. Add your bank details in My Profile to receive refunds."),
+                    ("Why can't I register for an event?", "The event page shows which rule failed: prerequisite, faculty eligibility, timetable clash or registration deadline.")
+                };
+                int k = 0;
+            }
+            @foreach (var (q, a) in faqs)
+            {
+                k++;
+                <div class="accordion-item">
+                    <h2 class="accordion-header"><button class="accordion-button collapsed small" type="button" data-bs-toggle="collapse" data-bs-target="#f@(k)">@q</button></h2>
+                    <div id="f@(k)" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body small">@a</div></div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

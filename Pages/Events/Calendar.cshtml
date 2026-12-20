@@ -1,0 +1,66 @@
+@page
+@model CampusEvents.Pages.Events.CalendarModel
+@{
+    ViewData["Title"] = "Event calendar";
+    var prev = Model.FirstOfMonth.AddMonths(-1);
+    var next = Model.FirstOfMonth.AddMonths(1);
+}
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-calendar3 me-2"></i>@Model.FirstOfMonth.ToString("MMMM yyyy")</h3>
+    <div class="d-flex gap-2 flex-wrap">
+        <form method="get" class="d-flex gap-2">
+            <input type="hidden" name="year" value="@Model.FirstOfMonth.Year" />
+            <input type="hidden" name="month" value="@Model.FirstOfMonth.Month" />
+            <select name="categoryId" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All categories</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
+                }
+            </select>
+        </form>
+        <a class="btn btn-outline-secondary btn-sm" asp-route-year="@prev.Year" asp-route-month="@prev.Month" asp-route-categoryId="@Model.CategoryId"><i class="bi bi-chevron-left"></i></a>
+        <a class="btn btn-outline-primary btn-sm" asp-page="/Events/Calendar">Today</a>
+        <a class="btn btn-outline-secondary btn-sm" asp-route-year="@next.Year" asp-route-month="@next.Month" asp-route-categoryId="@Model.CategoryId"><i class="bi bi-chevron-right"></i></a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-bordered calendar mb-0">
+            <thead>
+                <tr>@foreach (var d in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }) { <th>@d</th> }</tr>
+            </thead>
+            <tbody>
+                @for (int w = 0; w < 6; w++)
+                {
+                    <tr>
+                        @for (int d = 0; d < 7; d++)
+                        {
+                            var day = Model.GridStart.AddDays(w * 7 + d);
+                            var cls = day.Month != Model.FirstOfMonth.Month ? "other-month" : day.Date == DateTime.Today ? "today" : "";
+                            <td class="@cls">
+                                <div class="day-num">@day.Day</div>
+                                @foreach (var e in Model.Events.Where(e => e.StartDateTime.Date == day.Date))
+                                {
+                                    <a asp-page="/Events/Details" asp-route-id="@e.Id" class="cal-event @(e.IsCancelled ? "cancelled" : "")"
+                                       style="background:@e.Category?.ColorHex" data-bs-toggle="tooltip"
+                                       title="@e.Title · @e.StartDateTime.ToString("h:mm tt") · @e.Venue">
+                                        @e.StartDateTime.ToString("h:mmt") @e.Title
+                                    </a>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="d-flex flex-wrap gap-3 mt-3 small">
+    @foreach (var c in Model.Categories)
+    {
+        <span><span class="d-inline-block rounded me-1" style="width:12px;height:12px;background:@c.ColorHex"></span>@c.Name</span>
+    }
+    <span class="text-muted"><s>Strikethrough</s> = cancelled</span>
+</div>

@@ -1,0 +1,56 @@
+@page
+@model CampusEvents.Pages.Enquiries.IndexModel
+@{
+    ViewData["Title"] = "Enquiries";
+}
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-chat-dots me-2"></i>Enquiries</h3>
+    <a asp-page="/Contact" class="btn btn-primary"><i class="bi bi-envelope me-1"></i>New enquiry (Contact Us)</a>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+    @if (User.IsOrganizer())
+    {
+        <li class="nav-item"><a class="nav-link @(Model.Tab == "inbox" ? "active" : "")" asp-route-tab="inbox">Inbox <span class="badge bg-danger">@Model.Inbox.Count(x => x.Status == EnquiryStatus.Open)</span></a></li>
+    }
+    <li class="nav-item"><a class="nav-link @(Model.Tab == "sent" ? "active" : "")" asp-route-tab="sent">My enquiries <span class="badge bg-secondary">@Model.Sent.Count</span></a></li>
+</ul>
+
+@{ var list = Model.Tab == "inbox" ? Model.Inbox : Model.Sent; }
+@if (!list.Any())
+{
+    <div class="text-center text-muted py-5"><i class="bi bi-inbox" style="font-size:3rem"></i><p>No enquiries.</p></div>
+}
+@foreach (var q in list)
+{
+    <div class="card shadow-sm mb-3 @(q.Status == EnquiryStatus.Open ? "border-warning" : "")">
+        <div class="card-body">
+            <div class="d-flex justify-content-between flex-wrap">
+                <div>
+                    <h6 class="mb-0">@q.Subject</h6>
+                    <div class="small text-muted">
+                        @if (Model.Tab == "inbox") { <span>From <strong>@q.User!.FullName</strong> (@q.User.Email) &middot; </span> }
+                        @(q.Event != null ? "Event: " + q.Event.Title : "General enquiry (Contact Us)") &middot; @q.CreatedAt.ToString("dd MMM yyyy h:mm tt")
+                    </div>
+                </div>
+                <span class="badge @(q.Status == EnquiryStatus.Open ? "bg-warning text-dark" : "bg-success") align-self-start">@q.Status</span>
+            </div>
+            <p class="mt-2 mb-2" style="white-space:pre-line">@q.Message</p>
+            @if (q.Reply != null)
+            {
+                <div class="bg-light border-start border-4 border-success p-2 rounded small">
+                    <strong>Reply</strong> <span class="text-muted">&middot; @q.RepliedAt?.ToString("dd MMM yyyy h:mm tt")</span>
+                    <div style="white-space:pre-line">@q.Reply</div>
+                </div>
+            }
+            else if (Model.Tab == "inbox")
+            {
+                <form method="post" asp-page-handler="Reply" class="mt-2">
+                    <input type="hidden" name="enquiryId" value="@q.Id" />
+                    <textarea name="Reply" rows="2" class="form-control mb-2" placeholder="Type your reply..." required></textarea>
+                    <button class="btn btn-sm btn-success"><i class="bi bi-reply me-1"></i>Send reply</button>
+                </form>
+            }
+        </div>
+    </div>
+}

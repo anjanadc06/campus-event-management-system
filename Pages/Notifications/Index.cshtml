@@ -1,0 +1,49 @@
+@page
+@model CampusEvents.Pages.Notifications.IndexModel
+@{
+    ViewData["Title"] = "Notifications";
+}
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-bell me-2"></i>Notifications</h3>
+    <form method="post" asp-page-handler="MarkAllRead"><button class="btn btn-outline-secondary btn-sm"><i class="bi bi-check2-all me-1"></i>Mark all as read</button></form>
+</div>
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#inapp">Inbox</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#delivery">Gmail &amp; SMS delivery log</button></li>
+</ul>
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="inapp">
+        <div class="list-group shadow-sm">
+            @if (!Model.InApp.Any()) { <div class="list-group-item text-muted text-center py-4">No notifications yet.</div> }
+            @foreach (var n in Model.InApp)
+            {
+                <form method="post" asp-page-handler="Open" asp-route-id="@n.Id" class="list-group-item list-group-item-action cursor-pointer @(n.IsRead ? "" : "notification-unread")" onclick="this.submit()">
+                    <div class="d-flex justify-content-between">
+                        <strong>@if (!n.IsRead) { <i class="bi bi-circle-fill text-primary me-1" style="font-size:.5rem"></i> }@n.Title</strong>
+                        <span class="small text-muted text-nowrap ms-2">@n.CreatedAt.ToString("dd MMM, h:mm tt")</span>
+                    </div>
+                    <div class="small" style="white-space:pre-line">@n.Message</div>
+                </form>
+            }
+        </div>
+    </div>
+    <div class="tab-pane fade" id="delivery">
+        <div class="card shadow-sm"><div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Time</th><th>Channel</th><th>Subject</th><th>Delivery status</th></tr></thead>
+                <tbody>
+                    @if (!Model.Delivery.Any()) { <tr><td colspan="4" class="text-center text-muted py-3">No e-mail or SMS sent yet.</td></tr> }
+                    @foreach (var n in Model.Delivery)
+                    {
+                        <tr>
+                            <td class="small text-nowrap">@n.CreatedAt.ToString("dd MMM h:mm tt")</td>
+                            <td><span class="badge @(n.Channel == NotificationChannel.Email ? "bg-primary" : "bg-info text-dark")"><i class="bi @(n.Channel == NotificationChannel.Email ? "bi-envelope" : "bi-phone") me-1"></i>@n.Channel</span></td>
+                            <td class="small">@n.Title</td>
+                            <td class="small @(n.DeliveryStatus.StartsWith("Failed") ? "text-danger" : n.DeliveryStatus.StartsWith("Sent") ? "text-success" : "text-muted")">@n.DeliveryStatus</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+</div>

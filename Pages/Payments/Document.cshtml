@@ -1,0 +1,104 @@
+@page
+@model CampusEvents.Pages.Payments.DocumentModel
+@{
+    var i = Model.Invoice;
+    var ev = i.Registration!.Event!;
+    var u = i.User!;
+    var (title, number, date) = Model.Type switch
+    {
+        "receipt" => ("OFFICIAL RECEIPT", Model.Payment!.ReceiptNo, Model.Payment.PaidAt),
+        "note" => ($"{Model.Note!.NoteType.ToUpper()} NOTE", Model.Note.NoteNo, Model.Note.CreatedAt),
+        _ => ("INVOICE", i.InvoiceNo, i.IssuedAt)
+    };
+    ViewData["Title"] = title.ToLower() + " " + number;
+    var paid = i.Payments.Where(p => p.Status == PaymentStatus.Success).Sum(p => p.Amount);
+    var credited = i.AdjustmentNotes.Sum(n => n.Amount);
+}
+<style>
+    @@media print { .app-navbar, .app-footer, .no-print, .alert { display: none !important; } body { background: #fff; } .doc { box-shadow: none !important; border: 0 !important; } }
+    .doc { max-width: 820px; margin: auto; background: #fff; }
+    .stamp { border: 3px solid; border-radius: 8px; padding: 4px 14px; font-weight: 800; transform: rotate(-8deg); display: inline-block; letter-spacing: .1em; }
+</style>
+<div class="no-print d-flex justify-content-between mb-3" style="max-width:820px;margin:auto">
+    <a asp-page="/Payments/Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Payments</a>
+    <button onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer me-1"></i>Print / Save as PDF</button>
+</div>
+<div class="doc card shadow-sm p-4 p-md-5">
+    <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+        <div>
+            <h4 class="fw-bold text-primary mb-0"><i class="bi bi-calendar2-week me-2"></i>Campus Event Management System</h4>
+            <div class="small text-muted">Student Affairs Division &middot; Jalan Universiti, 50603 Kuala Lumpur, Malaysia</div>
+        </div>
+        <div class="text-end">
+            <h4 class="fw-bold mb-0">@title</h4>
+            <div class="small">No: <strong>@number</strong></div>
+            <div class="small">Date: @date.ToString("dd MMM yyyy h:mm tt")</div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-6">
+            <div class="small text-muted text-uppercase">@(Model.Type == "receipt" ? "Received from" : "Bill to")</div>
+            <div class="fw-semibold">@u.FullName</div>
+            <div class="small">@u.MatricOrStaffNo &middot; @u.Department</div>
+            <div class="small">@u.Email &middot; @u.ContactNumber</div>
+        </div>
+        <div class="col-6 text-end">
+            @if (Model.Type == "invoice")
+            {
+                <div class="small">Due date: @i.DueDate.ToString("dd MMM yyyy")</div>
+                <span class="stamp mt-2 @(i.Status == InvoiceStatus.Paid ? "text-success border-success" : i.Status == InvoiceStatus.Unpaid ? "text-danger border-danger" : "text-secondary border-secondary")">@i.Status.ToString().ToUpper()</span>
+            }
+            else if (Model.Type == "receipt")
+            {
+                <div class="small">Invoice ref: @i.InvoiceNo</div>
+                <div class="small">Transaction: @Model.Payment!.TransactionRef</div>
+                <span class="stamp mt-2 text-success border-success">PAID</span>
+            }
+            else
+            {
+                <div class="small">Against invoice: @i.InvoiceNo</div>
+                <div class="small">Refund: @Model.Note!.RefundStatus</div>
+            }
+        </div>
+    </div>
+
+    <table class="table">
+        <thead class="table-light"><tr><th>#</th><th>Description</th><th class="text-end">Amount (RM)</th></tr></thead>
+        <tbody>
+            @if (Model.Type == "note")
+            {
+                <tr><td>1</td><td>@Model.Note!.Reason<div class="small text-muted">Event: @ev.Title (@ev.StartDateTime.ToString("dd MMM yyyy"))</div></td><td class="text-end">(@Model.Note.Amount.ToString("0.00"))</td></tr>
+            }
+            else
+            {
+                <tr><td>1</td><td>Registration fee: @ev.Title<div class="small text-muted">@ev.StartDateTime.ToString("dd MMM yyyy h:mm tt") &middot; @ev.Venue &middot; Organizer: @ev.Organizer?.FullName</div></td><td class="text-end">@i.Amount.ToString("0.00")</td></tr>
+            }
+        </tbody>
+        <tfoot>
+            @if (Model.Type == "invoice")
+            {
+                <tr><td colspan="2" class="text-end">Subtotal</td><td class="text-end">@i.Amount.ToString("0.00")</td></tr>
+                <tr><td colspan="2" class="text-end">Paid</td><td class="text-end">(@paid.ToString("0.00"))</td></tr>
+                @if (credited > 0) { <tr><td colspan="2" class="text-end">Adjustments / credit notes</td><td class="text-end">(@credited.ToString("0.00"))</td></tr> }
+                <tr class="fw-bold"><td colspan="2" class="text-end">Balance due</td><td class="text-end">@(i.Status == InvoiceStatus.Unpaid ? i.Amount.ToString("0.00") : "0.00")</td></tr>
+            }
+            else if (Model.Type == "receipt")
+            {
+                <tr class="fw-bold"><td colspan="2" class="text-end">Amount received</td><td class="text-end">@Model.Payment!.Amount.ToString("0.00")</td></tr>
+                <tr><td colspan="3" class="small text-muted">Payment method: @Model.Payment.Method @(Model.Payment.CardLast4 != null ? $"(card ending {Model.Payment.CardLast4})" : "") &middot; @Model.Payment.GatewayMessage</td></tr>
+            }
+            else
+            {
+                <tr class="fw-bold"><td colspan="2" class="text-end">Total credited</td><td class="text-end">@Model.Note!.Amount.ToString("0.00")</td></tr>
+            }
+        </tfoot>
+    </table>
+
+    @if (Model.Type == "invoice" && i.AdjustmentNotes.Any())
+    {
+        <h6 class="mt-3">Adjustment notes</h6>
+        <ul class="small">@foreach (var n in i.AdjustmentNotes) { <li>@n.NoteNo &middot; @n.CreatedAt.ToString("dd MMM yyyy") &middot; RM @n.Amount.ToString("0.00") &middot; @n.Reason</li> }</ul>
+    }
+    <p class="small text-muted mt-4 mb-0">This is a computer-generated document and requires no signature. Refund policy: full refund if cancelled at least 3 days before the event, otherwise 50%. Events cancelled by the organizer are refunded in full.</p>
+</div>

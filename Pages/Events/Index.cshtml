@@ -1,0 +1,81 @@
+@page
+@model CampusEvents.Pages.Events.IndexModel
+@{
+    ViewData["Title"] = "Browse events";
+}
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-search me-2"></i>Find events</h3>
+    <a asp-page="/Events/Calendar" class="btn btn-outline-secondary"><i class="bi bi-calendar3 me-1"></i>Calendar view</a>
+</div>
+
+<form method="get" class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-lg-4">
+                <label class="form-label small">Keyword</label>
+                <input asp-for="Q" class="form-control" placeholder="Title, venue, speaker, organizer..." />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label small">Category</label>
+                <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select"><option value="">All</option></select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label small">Organizer</label>
+                <select asp-for="OrganizerId" asp-items="Model.Organizers" class="form-select"><option value="">All</option></select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label small">From date</label>
+                <input asp-for="From" type="date" class="form-control" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label small">To date</label>
+                <input asp-for="To" type="date" class="form-control" />
+            </div>
+            <div class="col-4 col-lg-2">
+                <label class="form-label small">Show</label>
+                <select asp-for="Show" class="form-select">
+                    <option value="upcoming">Upcoming</option>
+                    <option value="past">Past</option>
+                    <option value="all">All</option>
+                </select>
+            </div>
+            <div class="col-4 col-lg-2">
+                <label class="form-label small">Fee</label>
+                <select asp-for="Fee" class="form-select">
+                    <option value="">Any</option>
+                    <option value="free">Free</option>
+                    <option value="paid">Paid</option>
+                </select>
+            </div>
+            <div class="col-4 col-lg-2">
+                <label class="form-label small">Sort by</label>
+                <select asp-for="Sort" class="form-select">
+                    <option value="date">Date</option>
+                    <option value="popular">Most popular</option>
+                    <option value="title">Title A-Z</option>
+                </select>
+            </div>
+            <div class="col-lg-6 d-flex gap-2 justify-content-lg-end">
+                <a asp-page="/Events/Index" class="btn btn-outline-secondary">Reset</a>
+                <button class="btn btn-primary px-4"><i class="bi bi-funnel me-1"></i>Search</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<p class="text-muted">@Model.Results.Count event(s) found</p>
+@if (!Model.Results.Any())
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-calendar-x" style="font-size:3rem"></i>
+        <p class="mt-2">No events match your search. Try different filters.</p>
+    </div>
+}
+<div class="row g-4">
+    @foreach (var vm in Model.Results)
+    {
+        <div class="col-md-6 col-lg-4">
+            <partial name="_EventCard" model="vm" />
+        </div>
+    }
+</div>

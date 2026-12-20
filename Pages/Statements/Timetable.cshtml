@@ -1,0 +1,93 @@
+@page
+@model CampusEvents.Pages.Statements.TimetableModel
+@using CampusEvents.Pages.Statements
+@{
+    ViewData["Title"] = "My timetable";
+    var hours = TimetableModel.LastHour - TimetableModel.FirstHour;
+    var px = TimetableModel.HourPx;
+}
+<style>
+    .tt { display: grid; grid-template-columns: 60px repeat(7, 1fr); border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; background: #fff; }
+    .tt-head { background: #f1f5f9; text-align: center; font-weight: 600; padding: 6px 2px; font-size: .85rem; border-left: 1px solid #e2e8f0; }
+    .tt-head.today { background: #dbeafe; }
+    .tt-col { position: relative; border-left: 1px solid #e2e8f0; background-image: linear-gradient(#eef2f7 1px, transparent 1px); background-size: 100% @(px)px; }
+    .tt-hours div { height: @(px)px; font-size: .7rem; color: #94a3b8; text-align: right; padding-right: 6px; }
+    .tt-block { position: absolute; left: 3px; right: 3px; border-radius: 6px; color: #fff; padding: 3px 6px; font-size: .74rem; overflow: hidden; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+    .tt-block.wait { opacity: .6; border: 2px dashed #fff; }
+    .tt-block.clash { outline: 3px solid #dc2626; }
+    @@media print { .app-navbar, .app-footer, .no-print { display: none !important; } }
+</style>
+
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-calendar-week me-2"></i>My timetable</h3>
+    <div class="d-flex gap-2 no-print">
+        <a class="btn btn-outline-secondary btn-sm" asp-route-week="@Model.WeekStart.AddDays(-7).ToString("yyyy-MM-dd")"><i class="bi bi-chevron-left"></i></a>
+        <a class="btn btn-outline-primary btn-sm" asp-page="/Statements/Timetable">This week</a>
+        <a class="btn btn-outline-secondary btn-sm" asp-route-week="@Model.WeekStart.AddDays(7).ToString("yyyy-MM-dd")"><i class="bi bi-chevron-right"></i></a>
+        <button onclick="window.print()" class="btn btn-primary btn-sm"><i class="bi bi-printer"></i></button>
+    </div>
+</div>
+<p class="text-muted">Week of <strong>@Model.WeekStart.ToString("dd MMM")</strong> – <strong>@Model.WeekStart.AddDays(6).ToString("dd MMM yyyy")</strong> &middot; @Model.Items.Count event(s)</p>
+
+@if (Model.JumpedToNext)
+{
+    <div class="alert alert-info py-2 small"><i class="bi bi-info-circle me-1"></i>You have no events this week. Showing the week of your next event.</div>
+}
+@if (Model.Clashing.Any())
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Timetable clash:</strong> some of your events this week overlap (outlined in red).</div>
+}
+
+<div class="tt mb-4">
+    <div class="tt-head"></div>
+    @for (int d = 0; d < 7; d++)
+    {
+        var day = Model.WeekStart.AddDays(d);
+        <div class="tt-head @(day == DateTime.Today ? "today" : "")">@day.ToString("ddd")<br /><span class="small fw-normal">@day.ToString("dd MMM")</span></div>
+    }
+    <div class="tt-hours">
+        @for (int h = TimetableModel.FirstHour; h < TimetableModel.LastHour; h++) { <div>@DateTime.Today.AddHours(h).ToString("h tt")</div> }
+    </div>
+    @for (int d = 0; d < 7; d++)
+    {
+        var day = Model.WeekStart.AddDays(d);
+        <div class="tt-col" style="height:@(hours * px)px">
+            @foreach (var r in Model.Items.Where(i => i.Event!.StartDateTime.Date == day))
+            {
+                var e = r.Event!;
+                var startH = Math.Max(TimetableModel.FirstHour, e.StartDateTime.TimeOfDay.TotalHours);
+                var endH = Math.Min(TimetableModel.LastHour, e.EndDateTime.Date > e.StartDateTime.Date ? TimetableModel.LastHour : e.EndDateTime.TimeOfDay.TotalHours);
+                var top = (startH - TimetableModel.FirstHour) * px;
+                var height = Math.Max(22, (endH - startH) * px);
+                var cls = (r.Status == RegistrationStatus.Waitlisted ? "wait " : "") + (Model.Clashing.Contains(r.Id) ? "clash" : "");
+                <a asp-page="/Events/Details" asp-route-id="@e.Id" class="tt-block @cls" style="top:@(top.ToString("0"))px;height:@(height.ToString("0"))px;background:@e.Category?.ColorHex"
+                   title="@e.Title (@Ui.Label(r.Status)) @e.StartDateTime.ToString("h:mm tt")-@e.EndDateTime.ToString("h:mm tt") @e.Venue">
+                    <strong>@e.StartDateTime.ToString("h:mm")</strong> @e.Title<br /><span style="opacity:.85">@e.Venue</span>
+                </a>
+            }
+        </div>
+    }
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header"><i class="bi bi-list-ul me-2"></i>Coming up</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Date</th><th>Time</th><th>Event</th><th>Venue</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @if (!Model.NextUp.Any()) { <tr><td colspan="6" class="text-center text-muted py-3">Nothing scheduled.</td></tr> }
+                @foreach (var r in Model.NextUp)
+                {
+                    <tr>
+                        <td>@r.Event!.StartDateTime.ToString("ddd, dd MMM")</td>
+                        <td>@r.Event.StartDateTime.ToString("h:mm tt") – @r.Event.EndDateTime.ToString("h:mm tt")</td>
+                        <td><a asp-page="/Events/Details" asp-route-id="@r.EventId">@r.Event.Title</a></td>
+                        <td>@r.Event.Venue</td>
+                        <td><span class="badge @Ui.Badge(r.Status)">@Ui.Label(r.Status)</span></td>
+                        <td class="text-end"><a href="@(GoogleCalendar.Link(r.Event, ViewContext.HttpContext.Request.Scheme + "://" + ViewContext.HttpContext.Request.Host))" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success"><i class="bi bi-google me-1"></i>Google Calendar</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

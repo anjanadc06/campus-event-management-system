@@ -1,0 +1,115 @@
+@page
+@model CampusEvents.Pages.Registrations.IndexModel
+@{
+    ViewData["Title"] = "My registrations";
+}
+<div class="page-header">
+    <h3 class="page-title mb-0"><i class="bi bi-ticket-perforated me-2"></i>My registrations</h3>
+    <div class="d-flex gap-2">
+        <a asp-page="/Statements/Timetable" class="btn btn-outline-secondary"><i class="bi bi-calendar-week me-1"></i>Timetable</a>
+        <a asp-page="/Statements/Index" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-text me-1"></i>Statement</a>
+        <a asp-page="/Events/Index" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Add event</a>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#upcoming">Upcoming <span class="badge bg-primary">@Model.Upcoming.Count</span></button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#past">Past <span class="badge bg-secondary">@Model.Past.Count</span></button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#dropped">Dropped <span class="badge bg-secondary">@Model.Dropped.Count</span></button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#history"><i class="bi bi-clock-history me-1"></i>Add/Drop history</button></li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="upcoming">
+        <div class="card shadow-sm"><div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Event</th><th>Date &amp; venue</th><th>Status</th><th>Remarks</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                    @if (!Model.Upcoming.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">No upcoming registrations. <a asp-page="/Events/Index">Browse events</a></td></tr> }
+                    @foreach (var r in Model.Upcoming)
+                    {
+                        <tr>
+                            <td><a asp-page="/Events/Details" asp-route-id="@r.EventId" class="fw-semibold">@r.Event!.Title</a>
+                                <div class="small text-muted">@r.Event.Category?.Name @(r.Event.IsPaid ? $"· RM {r.Event.Fee:0.00}" : "· Free")</div></td>
+                            <td class="small">@r.Event.StartDateTime.ToString("ddd, dd MMM yyyy h:mm tt")<br />@r.Event.Venue</td>
+                            <td><span class="badge @Ui.Badge(r.Status)">@Ui.Label(r.Status)</span>
+                                @if (r.Event.IsCancelled) { <span class="badge bg-danger">Event cancelled</span> }</td>
+                            <td class="small">@r.Remarks</td>
+                            <td class="text-end text-nowrap">
+                                @if (Model.OpenInvoices.TryGetValue(r.Id, out var inv))
+                                {
+                                    <a asp-page="/Payments/Checkout" asp-route-invoiceId="@inv.Id" class="btn btn-sm btn-danger"><i class="bi bi-credit-card"></i> Pay</a>
+                                }
+                                @if (!r.Event.IsCancelled)
+                                {
+                                    <a href="@(GoogleCalendar.Link(r.Event, ViewContext.HttpContext.Request.Scheme + "://" + ViewContext.HttpContext.Request.Host))" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success" title="Add to Google Calendar"><i class="bi bi-google"></i></a>
+                                    <a asp-page="/Registrations/Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary" title="Update"><i class="bi bi-pencil"></i></a>
+                                    <form method="post" asp-page-handler="Cancel" class="d-inline" data-confirm="Drop @r.Event.Title?">
+                                        <input type="hidden" name="registrationId" value="@r.Id" />
+                                        <button class="btn btn-sm btn-outline-danger" title="Drop"><i class="bi bi-x-lg"></i></button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+
+    <div class="tab-pane fade" id="past">
+        <div class="card shadow-sm"><div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Event</th><th>Date</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @if (!Model.Past.Any()) { <tr><td colspan="4" class="text-center text-muted py-4">No past events.</td></tr> }
+                    @foreach (var r in Model.Past)
+                    {
+                        <tr>
+                            <td><a asp-page="/Events/Details" asp-route-id="@r.EventId">@r.Event!.Title</a></td>
+                            <td>@r.Event.StartDateTime.ToString("dd MMM yyyy")</td>
+                            <td><span class="badge @Ui.Badge(r.Status)">@(r.Status == RegistrationStatus.Registered ? "Absent" : Ui.Label(r.Status))</span></td>
+                            <td class="text-end">@if (r.Status == RegistrationStatus.Attended) { <a asp-page="/Events/Feedback" asp-route-id="@r.EventId" class="btn btn-sm btn-outline-warning"><i class="bi bi-star"></i> Feedback</a> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+
+    <div class="tab-pane fade" id="dropped">
+        <div class="card shadow-sm"><div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Event</th><th>Date</th><th>Dropped on</th><th></th></tr></thead>
+                <tbody>
+                    @if (!Model.Dropped.Any()) { <tr><td colspan="4" class="text-center text-muted py-4">Nothing dropped.</td></tr> }
+                    @foreach (var r in Model.Dropped)
+                    {
+                        <tr>
+                            <td>@r.Event!.Title</td>
+                            <td>@r.Event.StartDateTime.ToString("dd MMM yyyy")</td>
+                            <td>@r.UpdatedAt?.ToString("dd MMM yyyy h:mm tt")</td>
+                            <td class="text-end">@if (r.Event.RegistrationOpen) { <a asp-page="/Events/Details" asp-route-id="@r.EventId" class="btn btn-sm btn-outline-primary">Register again</a> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+
+    <div class="tab-pane fade" id="history">
+        <div class="card shadow-sm"><div class="card-body">
+            <div class="timeline">
+                @if (!Model.History.Any()) { <p class="text-muted">No activity yet.</p> }
+                @foreach (var l in Model.History)
+                {
+                    <div class="item">
+                        <div class="small text-muted">@l.Timestamp.ToString("dd MMM yyyy, h:mm:ss tt")</div>
+                        <strong>@l.Action</strong> &middot; @l.Registration!.Event!.Title
+                        <div class="small">@l.Details</div>
+                    </div>
+                }
+            </div>
+        </div></div>
+    </div>
+</div>

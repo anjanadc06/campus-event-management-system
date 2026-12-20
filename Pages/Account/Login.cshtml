@@ -1,0 +1,47 @@
+@page
+@model CampusEvents.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Login";
+}
+<div class="card auth-card shadow">
+    <div class="card-body">
+        <div class="text-center mb-4">
+            <i class="bi bi-calendar2-week text-primary" style="font-size:2.6rem"></i>
+            <h3 class="fw-bold mt-2">Sign in</h3>
+            <p class="text-muted">Use your campus e-mail address</p>
+        </div>
+        @if (Model.Expired)
+        {
+            <div class="alert alert-warning py-2"><i class="bi bi-hourglass-split me-1"></i>Your session expired after 20 minutes of inactivity. Please log in again.</div>
+        }
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div class="mb-3">
+                <label asp-for="Input.Email" class="form-label">E-mail</label>
+                <input asp-for="Input.Email" class="form-control" autofocus />
+                <span asp-validation-for="Input.Email" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.Password" class="form-label">Password</label>
+                <input asp-for="Input.Password" class="form-control" />
+                <span asp-validation-for="Input.Password" class="text-danger small"></span>
+            </div>
+            <button class="btn btn-primary w-100 btn-lg mt-2">Login</button>
+        </form>
+        <p class="text-center mt-3 mb-0">No account? <a asp-page="/Account/Register">Sign up</a></p>
+    </div>
+</div>
+
+<div class="card auth-card bg-light border-0">
+    <div class="card-body small py-3">
+        <strong>Demo accounts</strong>
+        <table class="table table-sm mb-0 mt-2">
+            <tr><td>Admin</td><td>admin@campus.edu.my</td><td>Admin@123</td></tr>
+            <tr><td>Staff</td><td>siti@campus.edu.my</td><td>Staff@123</td></tr>
+            <tr><td>Student</td><td>ahmad@student.campus.edu.my</td><td>Student@123</td></tr>
+        </table>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

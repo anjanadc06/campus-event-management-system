@@ -1,0 +1,76 @@
+@page "{id:int}"
+@model CampusEvents.Pages.Events.AttendeesModel
+@{
+    var e = Model.Event;
+    ViewData["Title"] = "Attendees";
+    var active = Model.Registrations.Where(r => r.Status != RegistrationStatus.Cancelled).ToList();
+}
+<div class="page-header">
+    <div>
+        <h3 class="page-title mb-0"><i class="bi bi-people me-2"></i>Attendees</h3>
+        <a asp-page="/Events/Details" asp-route-id="@e.Id">@e.Title</a> <span class="text-muted">&middot; @e.StartDateTime.ToString("dd MMM yyyy h:mm tt")</span>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-page-handler="Export" asp-route-id="@e.Id" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+        <button class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#announce"><i class="bi bi-megaphone me-1"></i>Announcement</button>
+    </div>
+</div>
+
+<div class="collapse mb-3" id="announce">
+    <div class="card card-body shadow-sm">
+        <form method="post" asp-page-handler="Announce" asp-route-id="@e.Id">
+            <input asp-for="AnnouncementTitle" class="form-control mb-2" placeholder="Title, e.g. Room change" />
+            <textarea asp-for="AnnouncementMessage" rows="3" class="form-control mb-2" placeholder="Message to all @active.Count participants (in-app + e-mail + SMS)"></textarea>
+            <button class="btn btn-primary"><i class="bi bi-send me-1"></i>Send to all participants</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    @foreach (var s in new[] { RegistrationStatus.Registered, RegistrationStatus.PendingPayment, RegistrationStatus.Waitlisted, RegistrationStatus.Attended, RegistrationStatus.Cancelled })
+    {
+        <div class="col">
+            <div class="card text-center shadow-sm"><div class="card-body py-2">
+                <div class="fs-4 fw-bold">@Model.Registrations.Count(r => r.Status == s)</div>
+                <span class="badge @Ui.Badge(s)">@Ui.Label(s)</span>
+            </div></div>
+        </div>
+    }
+</div>
+
+<form method="post" asp-page-handler="Attendance" asp-route-id="@e.Id" id="attForm"></form>
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Participants (@Model.Registrations.Count)</span>
+        <button form="attForm" class="btn btn-success btn-sm"><i class="bi bi-check2-square me-1"></i>Save attendance</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Present</th><th>Name</th><th>Matric / Staff no</th><th>Contact</th><th>Status</th><th>Payment</th><th>Remarks</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Registrations)
+                {
+                    var canMark = r.Status is RegistrationStatus.Registered or RegistrationStatus.Attended;
+                    <tr class="@(r.Status == RegistrationStatus.Cancelled ? "text-muted" : "")">
+                        <td>@if (canMark) { <input type="checkbox" class="form-check-input" name="Attended" value="@r.Id" form="attForm" checked="@(r.Status == RegistrationStatus.Attended)" /> }</td>
+                        <td>@r.User!.FullName<div class="small text-muted">@r.User.Department</div></td>
+                        <td>@r.User.MatricOrStaffNo</td>
+                        <td class="small">@r.User.Email<br />@r.User.ContactNumber</td>
+                        <td><span class="badge @Ui.Badge(r.Status)">@Ui.Label(r.Status)</span></td>
+                        <td>@if (Model.PaymentStatus.TryGetValue(r.Id, out var p)) { <span class="badge @Ui.Badge(p)">@p</span> } else { <span class="text-muted small">@(e.IsPaid ? "-" : "Free")</span> }</td>
+                        <td class="small">@r.Remarks</td>
+                        <td>
+                            @if (r.Status is RegistrationStatus.Registered or RegistrationStatus.Waitlisted or RegistrationStatus.PendingPayment && !e.IsPast)
+                            {
+                                <form method="post" asp-page-handler="CancelRegistration" asp-route-id="@e.Id" data-confirm="Remove @r.User.FullName from this event?">
+                                    <input type="hidden" name="registrationId" value="@r.Id" />
+                                    <button class="btn btn-sm btn-outline-danger" title="Remove participant"><i class="bi bi-person-x"></i></button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

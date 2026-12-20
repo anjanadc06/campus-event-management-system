@@ -1,0 +1,53 @@
+@page "{id:int}"
+@model CampusEvents.Pages.Registrations.EditModel
+@{
+    ViewData["Title"] = "Update registration";
+    var r = Model.Registration;
+    var editable = r.Status is not (RegistrationStatus.Cancelled or RegistrationStatus.Attended) && r.Event!.StartDateTime > DateTime.Now;
+}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="bi bi-pencil-square me-2"></i>Update registration</div>
+            <div class="card-body">
+                <h5><a asp-page="/Events/Details" asp-route-id="@r.EventId">@r.Event!.Title</a></h5>
+                <p class="small text-muted">@r.Event.StartDateTime.ToString("dddd, dd MMM yyyy h:mm tt") &middot; @r.Event.Venue</p>
+                <p>Status: <span class="badge @Ui.Badge(r.Status)">@Ui.Label(r.Status)</span>
+                   <span class="small text-muted ms-2">Registered @r.RegisteredAt.ToString("dd MMM yyyy h:mm tt")</span></p>
+                <form method="post">
+                    <fieldset disabled="@(!editable)">
+                        <div class="mb-3">
+                            <label asp-for="Remarks" class="form-label">Remarks / special requirements</label>
+                            <textarea asp-for="Remarks" rows="3" class="form-control"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="ContactNumber" class="form-label"></label>
+                            <input asp-for="ContactNumber" class="form-control" />
+                            <span asp-validation-for="ContactNumber" class="text-danger small"></span>
+                        </div>
+                        <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Save changes</button>
+                        <a asp-page="/Registrations/Index" class="btn btn-outline-secondary">Back</a>
+                    </fieldset>
+                    @if (!editable) { <p class="small text-muted mt-2">This registration can no longer be changed.</p> }
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="bi bi-clock-history me-2"></i>Change log</div>
+            <div class="card-body">
+                <div class="timeline">
+                    @foreach (var l in Model.Logs)
+                    {
+                        <div class="item">
+                            <div class="small text-muted">@l.Timestamp.ToString("dd MMM yyyy, h:mm:ss tt") &middot; by @(l.PerformedBy?.FullName ?? "System")</div>
+                            <strong>@l.Action</strong>
+                            <div class="small">@l.Details</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

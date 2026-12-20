@@ -1,0 +1,235 @@
+@page "{id:int}"
+@model CampusEvents.Pages.Events.DetailsModel
+@{
+    var e = Model.Event;
+    ViewData["Title"] = e.Title;
+    var left = Math.Max(0, e.Capacity - Model.SeatsTaken);
+    var pct = Math.Min(100, Model.SeatsTaken * 100 / e.Capacity);
+    var reg = Model.MyRegistration;
+    var active = reg != null && reg.Status != RegistrationStatus.Cancelled;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var blocking = Model.Checks.Where(c => !c.Passed && c.Rule != "Seat availability").ToList();
+}
+
+<div class="event-banner mb-4 shadow-sm" style="background:linear-gradient(120deg, @(e.Category?.ColorHex ?? "#2563eb"), #0f172a)">
+    <i class="bi @(e.Category?.Icon) big-icon"></i>
+    <span class="badge bg-light text-dark mb-2"><i class="bi @(e.Category?.Icon) me-1"></i>@e.Category?.Name</span>
+    @if (e.IsCancelled) { <span class="badge bg-danger mb-2">CANCELLED</span> }
+    else if (e.IsPast) { <span class="badge bg-secondary mb-2">COMPLETED</span> }
+    <h2 class="fw-bold">@e.Title</h2>
+    <div class="d-flex flex-wrap gap-4 mt-3">
+        <div><i class="bi bi-calendar-event me-1"></i>@e.StartDateTime.ToString("dddd, dd MMMM yyyy")</div>
+        <div><i class="bi bi-clock me-1"></i>@e.StartDateTime.ToString("h:mm tt") – @e.EndDateTime.ToString("h:mm tt")</div>
+        <div><i class="bi bi-geo-alt me-1"></i>@e.Venue</div>
+        <div><i class="bi bi-cash-coin me-1"></i>@(e.IsPaid ? $"RM {e.Fee:0.00}" : "Free")</div>
+    </div>
+</div>
+
+@if (e.IsCancelled)
+{
+    <div class="alert alert-danger"><strong>This event has been cancelled.</strong> @e.CancellationReason</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header"><i class="bi bi-info-circle me-2"></i>About this event</div>
+            <div class="card-body">
+                <p style="white-space:pre-line">@e.Description</p>
+                <dl class="row mb-0 small">
+                    <dt class="col-sm-4">Organizer</dt><dd class="col-sm-8">@e.Organizer?.FullName <span class="text-muted">(@e.Organizer?.Department)</span></dd>
+                    @if (!string.IsNullOrEmpty(e.SpeakerName))
+                    {
+                        <dt class="col-sm-4">Speaker / facilitator</dt><dd class="col-sm-8">@e.SpeakerName</dd>
+                    }
+                    <dt class="col-sm-4">Registration deadline</dt><dd class="col-sm-8">@(e.RegistrationDeadline?.ToString("dd MMM yyyy, h:mm tt") ?? "Until the event starts")</dd>
+                    <dt class="col-sm-4">Prerequisite</dt>
+                    <dd class="col-sm-8">
+                        @if (e.PrerequisiteEvent != null)
+                        {
+                            <a asp-page="/Events/Details" asp-route-id="@e.PrerequisiteEventId">@e.PrerequisiteEvent.Title</a> <span class="text-muted">(must have attended)</span>
+                        }
+                        else { <span>None</span> }
+                    </dd>
+                    <dt class="col-sm-4">Open to</dt><dd class="col-sm-8">@(e.EligibleDepartment ?? "All faculties and departments")</dd>
+                    @if (Model.AvgRating != null)
+                    {
+                        <dt class="col-sm-4">Participant rating</dt>
+                        <dd class="col-sm-8"><span class="rating-stars">@Html.Raw(Ui.Stars(Model.AvgRating.Value))</span> @Model.AvgRating.Value.ToString("0.0")/5 (@Model.FeedbackCount reviews)</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header"><i class="bi bi-paperclip me-2"></i>Resources &amp; brochures</div>
+            <ul class="list-group list-group-flush">
+                @if (!e.Resources.Any())
+                {
+                    <li class="list-group-item text-muted small">No files uploaded for this event.</li>
+                }
+                @foreach (var r in e.Resources.OrderBy(r => r.UploadedAt))
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><i class="bi @Ui.FileIcon(r.OriginalFileName) me-2 fs-5"></i>@r.OriginalFileName <span class="text-muted small">(@Ui.FileSize(r.FileSizeBytes))</span></span>
+                        <a asp-page-handler="Download" asp-route-id="@e.Id" asp-route-resourceId="@r.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i> Download</a>
+                    </li>
+                }
+            </ul>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header"><i class="bi bi-chat-dots me-2"></i>Contact the organizer</div>
+            <div class="card-body">
+                @if (signedIn)
+                {
+                    <form method="post" asp-page-handler="Enquiry" asp-route-id="@e.Id">
+                        <div class="mb-2"><input asp-for="Enquiry.Subject" class="form-control" placeholder="Subject" /></div>
+                        <div class="mb-2"><textarea asp-for="Enquiry.Message" rows="3" class="form-control" placeholder="Your question for @e.Organizer?.FullName"></textarea></div>
+                        <button class="btn btn-outline-primary"><i class="bi bi-send me-1"></i>Send enquiry</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="mb-0 text-muted"><a asp-page="/Account/Login" asp-route-returnUrl="@Request.Path">Log in</a> to send a question to the organizer.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- REGISTRATION PANEL -->
+        <div class="card shadow-sm mb-4 border-primary">
+            <div class="card-header bg-primary text-white"><i class="bi bi-ticket-perforated me-2"></i>Registration</div>
+            <div class="card-body">
+                <div id="seatInfo" data-url="@Url.Page("/Events/Details", "Seats", new { id = e.Id })">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span><strong id="seatsTaken">@Model.SeatsTaken</strong> / @e.Capacity seats taken</span>
+                        <span class="text-muted">Waitlist: <span id="waitCount">@Model.WaitlistCount</span></span>
+                    </div>
+                    <div class="progress mb-1" style="height:10px"><div id="seatBar" class="progress-bar @(left == 0 ? "bg-danger" : "bg-success")" style="width:@pct%"></div></div>
+                    <div class="small text-muted mb-3"><span id="seatsLeft">@left</span> seats left &middot; <i class="bi bi-broadcast text-success"></i> live <span id="seatUpdated"></span></div>
+                </div>
+
+                @if (!signedIn)
+                {
+                    <a asp-page="/Account/Login" asp-route-returnUrl="@Request.Path" class="btn btn-primary w-100">Log in to register</a>
+                }
+                else if (active)
+                {
+                    <div class="alert alert-light border mb-3">
+                        Your status: <span class="badge @Ui.Badge(reg!.Status)">@Ui.Label(reg.Status)</span>
+                        @if (Model.MyWaitlistPosition != null) { <div class="small mt-1">You are #@Model.MyWaitlistPosition on the waitlist.</div> }
+                        @if (!string.IsNullOrEmpty(reg.Remarks)) { <div class="small mt-1 text-muted">Remarks: @reg.Remarks</div> }
+                    </div>
+                    @if (Model.MyOpenInvoice != null)
+                    {
+                        <a asp-page="/Payments/Checkout" asp-route-invoiceId="@Model.MyOpenInvoice.Id" class="btn btn-danger w-100 mb-2">
+                            <i class="bi bi-credit-card me-1"></i>Pay RM @Model.MyOpenInvoice.Amount.ToString("0.00") now
+                        </a>
+                    }
+                    @if (!e.IsPast && !e.IsCancelled && reg.Status != RegistrationStatus.Attended)
+                    {
+                        <a asp-page="/Registrations/Edit" asp-route-id="@reg.Id" class="btn btn-outline-primary w-100 mb-2"><i class="bi bi-pencil me-1"></i>Update registration</a>
+                        <form method="post" asp-page-handler="Cancel" asp-route-id="@e.Id" data-confirm="Drop this event? @(e.IsPaid ? "Refund follows the refund policy." : "")">
+                            <input type="hidden" name="registrationId" value="@reg.Id" />
+                            <button class="btn btn-outline-danger w-100"><i class="bi bi-x-circle me-1"></i>Cancel registration (drop)</button>
+                        </form>
+                    }
+                    @if (Model.CanGiveFeedback)
+                    {
+                        <a asp-page="/Events/Feedback" asp-route-id="@e.Id" class="btn btn-warning w-100 mt-2"><i class="bi bi-star me-1"></i>Give feedback</a>
+                    }
+                }
+                else
+                {
+                    <h6 class="small text-uppercase text-muted">Registration checks</h6>
+                    <ul class="list-unstyled small mb-3">
+                        @foreach (var c in Model.Checks)
+                        {
+                            var icon = c.Passed ? "bi-check-circle-fill text-success" : c.Rule == "Seat availability" ? "bi-hourglass-split text-warning" : "bi-x-circle-fill text-danger";
+                            <li class="mb-1"><i class="bi @icon me-1"></i><strong>@c.Rule:</strong> @c.Detail</li>
+                        }
+                    </ul>
+                    @if (blocking.Any())
+                    {
+                        <button class="btn btn-secondary w-100" disabled>Not eligible to register</button>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Register" asp-route-id="@e.Id">
+                            <label class="form-label small">Remarks (optional)</label>
+                            <textarea asp-for="Remarks" rows="2" class="form-control mb-2" placeholder="Dietary needs, T-shirt size, accessibility..."></textarea>
+                            <button class="btn btn-primary w-100 btn-lg">
+                                @if (left == 0) { <span><i class="bi bi-hourglass me-1"></i>Join waitlist</span> }
+                                else if (e.IsPaid) { <span><i class="bi bi-cart-check me-1"></i>Register &amp; pay RM @e.Fee.ToString("0.00")</span> }
+                                else { <span><i class="bi bi-check2-circle me-1"></i>Register now</span> }
+                            </button>
+                        </form>
+                    }
+                }
+                @if (!e.IsCancelled && !e.IsPast)
+                {
+                    <a href="@(GoogleCalendar.Link(e, ViewContext.HttpContext.Request.Scheme + "://" + ViewContext.HttpContext.Request.Host))" target="_blank" rel="noopener" class="btn btn-outline-success w-100 mt-3">
+                        <i class="bi bi-google me-1"></i>Add to Google Calendar
+                    </a>
+                    <a asp-page-handler="Ics" asp-route-id="@e.Id" class="btn btn-link btn-sm w-100"><i class="bi bi-calendar-plus me-1"></i>Outlook / Apple Calendar (.ics)</a>
+                }
+            </div>
+        </div>
+
+        @if (Model.CanManage)
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-header"><i class="bi bi-gear me-2"></i>Organizer tools</div>
+                <div class="list-group list-group-flush">
+                    <a class="list-group-item list-group-item-action" asp-page="/Events/Edit" asp-route-id="@e.Id"><i class="bi bi-pencil-square me-2"></i>Edit event &amp; resources</a>
+                    <a class="list-group-item list-group-item-action" asp-page="/Events/Attendees" asp-route-id="@e.Id"><i class="bi bi-people me-2"></i>Attendees &amp; attendance</a>
+                    <a class="list-group-item list-group-item-action" asp-page="/Registrations/Logs" asp-route-eventId="@e.Id"><i class="bi bi-clock-history me-2"></i>Registration logs</a>
+                    @if (!e.IsCancelled && !e.IsPast)
+                    {
+                        <a class="list-group-item list-group-item-action text-danger" asp-page="/Events/Cancel" asp-route-id="@e.Id"><i class="bi bi-x-octagon me-2"></i>Cancel event</a>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (Model.RecentlyViewed.Any())
+        {
+            <div class="card shadow-sm">
+                <div class="card-header small"><i class="bi bi-eye me-2"></i>Recently viewed (this session)</div>
+                <div class="list-group list-group-flush small">
+                    @foreach (var rv in Model.RecentlyViewed)
+                    {
+                        <a class="list-group-item list-group-item-action" asp-page="/Events/Details" asp-route-id="@rv.Id">@rv.Title</a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // Real-time seat availability: refresh every 10 seconds without reloading the page
+    (function () {
+        const box = document.getElementById("seatInfo");
+        async function refresh() {
+            try {
+                const res = await fetch(box.dataset.url);
+                if (!res.ok) return;
+                const d = await res.json();
+                document.getElementById("seatsTaken").textContent = d.taken;
+                document.getElementById("seatsLeft").textContent = d.left;
+                document.getElementById("waitCount").textContent = d.waitlist;
+                document.getElementById("seatUpdated").textContent = "(updated " + d.updated + ")";
+                const bar = document.getElementById("seatBar");
+                bar.style.width = Math.min(100, Math.round(d.taken * 100 / d.capacity)) + "%";
+                bar.className = "progress-bar " + (d.left === 0 ? "bg-danger" : "bg-success");
+            } catch { }
+        }
+        refresh();
+        setInterval(refresh, 10000);
+    })();
+</script>
+}

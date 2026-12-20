@@ -1,0 +1,109 @@
+@page
+@model CampusEvents.Pages.Statements.IndexModel
+@{
+    ViewData["Title"] = "My statement";
+    var s = Model.Student;
+    var now = DateTime.Now;
+}
+<style>
+    @@media print { .app-navbar, .app-footer, .no-print { display: none !important; } body { background: #fff; } .card { box-shadow: none !important; } }
+</style>
+<div class="page-header no-print">
+    <h3 class="page-title mb-0"><i class="bi bi-file-earmark-text me-2"></i>Student statement</h3>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <input asp-for="From" type="date" class="form-control form-control-sm" />
+        <span>to</span>
+        <input asp-for="To" type="date" class="form-control form-control-sm" />
+        <button class="btn btn-sm btn-outline-primary">Apply</button>
+        <button type="button" onclick="window.print()" class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-printer me-1"></i>Print / PDF</button>
+    </form>
+</div>
+
+<div class="card shadow-sm p-4">
+    <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
+        <div>
+            <h4 class="fw-bold text-primary mb-0">STATEMENT OF EVENT PARTICIPATION</h4>
+            <div class="small text-muted">Campus Event Management System &middot; Student Affairs Division</div>
+        </div>
+        <div class="text-end small">
+            Period: <strong>@Model.From!.Value.ToString("dd MMM yyyy") – @Model.To!.Value.ToString("dd MMM yyyy")</strong><br />
+            Generated: @now.ToString("dd MMM yyyy h:mm tt")
+        </div>
+    </div>
+    <div class="row small mb-4">
+        <div class="col-md-6">
+            <div><strong>Name:</strong> @s.FullName</div>
+            <div><strong>Matric / Staff no:</strong> @s.MatricOrStaffNo</div>
+        </div>
+        <div class="col-md-6">
+            <div><strong>Faculty / Department:</strong> @s.Department</div>
+            <div><strong>E-mail:</strong> @s.Email</div>
+        </div>
+    </div>
+
+    <h6 class="fw-bold">A. Registration summary</h6>
+    <div class="row g-2 mb-4 text-center">
+        @{
+            var boxes = new[] {
+                ("Total registrations", Model.Registrations.Count.ToString()),
+                ("Attended", Model.Summary[RegistrationStatus.Attended].ToString()),
+                ("Absent", Model.Absent.ToString()),
+                ("Upcoming", Model.Registrations.Count(r => (r.Status == RegistrationStatus.Registered || r.Status == RegistrationStatus.PendingPayment) && r.Event!.EndDateTime >= now).ToString()),
+                ("Waitlisted", Model.Summary[RegistrationStatus.Waitlisted].ToString()),
+                ("Dropped", Model.Summary[RegistrationStatus.Cancelled].ToString()),
+                ("Attendance rate", Model.AttendanceRate.ToString("0") + "%")
+            };
+        }
+        @foreach (var b in boxes)
+        {
+            <div class="col"><div class="border rounded p-2"><div class="fs-5 fw-bold">@b.Item2</div><div class="small text-muted">@b.Item1</div></div></div>
+        }
+    </div>
+    @if (Model.ByCategory.Any())
+    {
+        <p class="small">By category: @string.Join(" · ", Model.ByCategory.Select(c => $"{c.Category} ({c.Count})"))</p>
+    }
+
+    <h6 class="fw-bold">B. Event participation record</h6>
+    <table class="table table-sm table-bordered small mb-4">
+        <thead class="table-light"><tr><th>#</th><th>Date</th><th>Event</th><th>Category</th><th>Venue</th><th>Status</th></tr></thead>
+        <tbody>
+            @if (!Model.Registrations.Any()) { <tr><td colspan="6" class="text-center text-muted">No registrations in this period.</td></tr> }
+            @{ int n = 1; }
+            @foreach (var r in Model.Registrations)
+            {
+                var label = r.Status == RegistrationStatus.Registered && r.Event!.EndDateTime < now ? "Absent" : Ui.Label(r.Status);
+                <tr>
+                    <td>@(n++)</td>
+                    <td class="text-nowrap">@r.Event!.StartDateTime.ToString("dd MMM yyyy")</td>
+                    <td>@r.Event.Title @if (r.Event.IsCancelled) { <span class="text-danger">(event cancelled)</span> }</td>
+                    <td>@r.Event.Category?.Name</td>
+                    <td>@r.Event.Venue</td>
+                    <td>@label</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h6 class="fw-bold">C. Financial summary</h6>
+    <table class="table table-sm table-bordered small">
+        <thead class="table-light"><tr><th>Invoice</th><th>Date</th><th>Event</th><th class="text-end">Amount</th><th class="text-end">Paid</th><th class="text-end">Credited</th><th>Status</th></tr></thead>
+        <tbody>
+            @if (!Model.Invoices.Any()) { <tr><td colspan="7" class="text-center text-muted">No fees in this period.</td></tr> }
+            @foreach (var i in Model.Invoices)
+            {
+                <tr>
+                    <td>@i.InvoiceNo</td><td>@i.IssuedAt.ToString("dd MMM yyyy")</td><td>@i.Registration!.Event!.Title</td>
+                    <td class="text-end">@i.Amount.ToString("0.00")</td>
+                    <td class="text-end">@i.Payments.Where(p => p.Status == PaymentStatus.Success).Sum(p => p.Amount).ToString("0.00")</td>
+                    <td class="text-end">@i.AdjustmentNotes.Where(x => i.Status == InvoiceStatus.Refunded).Sum(x => x.Amount).ToString("0.00")</td>
+                    <td>@i.Status</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot class="fw-bold">
+            <tr><td colspan="3" class="text-end">Totals (RM)</td><td class="text-end">@Model.Invoiced.ToString("0.00")</td><td class="text-end">@Model.Paid.ToString("0.00")</td><td class="text-end">@Model.Credited.ToString("0.00")</td><td>Outstanding: @Model.Outstanding.ToString("0.00")</td></tr>
+        </tfoot>
+    </table>
+    <p class="small text-muted mb-0">This statement is computer generated from the Campus Event Management System and is valid without a signature.</p>
+</div>
