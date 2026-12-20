@@ -7,12 +7,6 @@ organizers create and manage them, and administrators control users and see anal
 Developed as a group coursework project at INTI International University (Web Application Development,
 5 members, Aug to Dec 2026).
 
-<!--
-BEFORE PUBLISHING: add a "My contribution" section here listing the parts you built and can explain in
-an interview. Only list what you can walk through line by line. Add a few screenshots from the running app
-under a "Screenshots" heading (put the images in docs/screenshots/).
--->
-
 ## Screenshots
 
 <p align="center">
